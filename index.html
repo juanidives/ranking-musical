@@ -375,7 +375,7 @@ footer {
     </div>
     <div class="metric">
       <div class="metric-label">Artistas únicos</div>
-      <div class="metric-value">108</div>
+      <div class="metric-value">130</div>
       <div class="metric-sub">nos 3 rankings</div>
     </div>
     <div class="metric">
@@ -1049,9 +1049,10 @@ function buildDonos() {
   const artistOwners = Object.entries(artistStats).map(([artist, users]) => {
     let bestUser = null, bestPos = 999, bestCount = 0;
     Object.entries(users).forEach(([user, stats]) => {
-      if (stats.best < bestPos ||
-         (stats.best === bestPos && stats.count > bestCount)) {
+      if (stats.best < bestPos) {
         bestUser = user; bestPos = stats.best; bestCount = stats.count;
+      } else if (stats.best === bestPos && stats.count > bestCount) {
+        bestUser = user; bestCount = stats.count;
       }
     });
     return { artist, owner: bestUser, bestPos, bestCount, users };
