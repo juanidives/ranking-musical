@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ranking Musical — Javu, Alu & Juani</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --surface2: #1c1c27;
+  --border: rgba(255,255,255,0.07);
+  --text: #f0f0f5;
+  --muted: #7a7a9a;
+  --javu: #5b8fff;
+  --alu: #3ecf8e;
+  --juani: #ff6b6b;
+  --gold: #f5c842;
+  --accent: #a78bfa;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* HEADER */
+header {
+  padding: 3rem 2rem 2rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+header::before {
+  content: '';
+  position: absolute;
+  top: -80px; left: 50%; transform: translateX(-50%);
+  width: 600px; height: 300px;
+  background: radial-gradient(ellipse, rgba(91,143,255,0.15) 0%, rgba(167,139,250,0.08) 40%, transparent 70%);
+  pointer-events: none;
+}
+header h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 0.5rem;
+}
+header p {
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.user-pills {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+}
+.pill {
+  padding: 6px 18px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid;
+}
+.pill-javu { background: rgba(91,143,255,0.12); border-color: rgba(91,143,255,0.4); color: var(--javu); }
+.pill-alu  { background: rgba(62,207,142,0.12); border-color: rgba(62,207,142,0.4); color: var(--alu); }
+.pill-juani{ background: rgba(255,107,107,0.12); border-color: rgba(255,107,107,0.4); color: var(--juani); }
+
+/* NAV TABS */
+nav {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 1rem 2rem;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  background: rgba(10,10,15,0.92);
+  backdrop-filter: blur(12px);
+  z-index: 100;
+  border-bottom: 1px solid var(--border);
+}
+.nav-btn {
+  padding: 8px 20px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.nav-btn:hover { color: var(--text); background: var(--surface); }
+.nav-btn.active {
+  background: var(--surface2);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+/* MAIN */
+main { max-width: 1000px; margin: 0 auto; padding: 2rem; }
+
+/* SECTIONS */
+.section { display: none; animation: fadeIn 0.3s ease; }
+.section.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* METRIC GRID */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 2rem;
+}
+.metric {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+.metric-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
+.metric-value { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 700; color: var(--text); }
+.metric-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* CARDS */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+}
+.card-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  margin-bottom: 1.25rem;
+}
+.chart-wrap { position: relative; width: 100%; }
+
+/* SECTION HEADER */
+.section-header {
+  margin-bottom: 1.5rem;
+}
+.section-header h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.section-header p { color: var(--muted); font-size: 13px; }
+
+/* LEGEND */
+.legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  font-size: 12px;
+  color: var(--muted);
+}
+.legend span { display: flex; align-items: center; gap: 6px; }
+.ldot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+/* SHARED SONGS */
+.shared-list { display: flex; flex-direction: column; gap: 1px; }
+.shared-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  transition: background 0.15s;
+}
+.shared-item:hover { background: var(--surface2); }
+.s-rank {
+  font-family: 'Syne', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  width: 30px;
+  flex-shrink: 0;
+  text-align: center;
+}
+.s-medal { font-size: 18px; width: 30px; text-align: center; flex-shrink: 0; }
+.s-info { flex: 1; min-width: 0; }
+.s-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.s-tags { display: flex; gap: 5px; margin-top: 4px; flex-wrap: wrap; }
+.s-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 100px;
+  font-weight: 500;
+}
+.tag-javu  { background: rgba(91,143,255,0.15); color: #7aaeff; }
+.tag-alu   { background: rgba(62,207,142,0.15); color: #5ce0a8; }
+.tag-juani { background: rgba(255,107,107,0.15); color: #ff8888; }
+.tag-all   { background: rgba(245,200,66,0.15); color: var(--gold); }
+.s-score {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+  flex-shrink: 0;
+  min-width: 60px;
+  text-align: right;
+}
+
+/* KPI GRID */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.25rem;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.kpi-card.c1::before { background: var(--javu); }
+.kpi-card.c2::before { background: var(--alu); }
+.kpi-card.c3::before { background: var(--juani); }
+.kpi-card.c4::before { background: var(--accent); }
+.kpi-card.c5::before { background: var(--gold); }
+.kpi-card.c6::before { background: #f97316; }
+.kpi-icon { font-size: 22px; margin-bottom: 10px; }
+.kpi-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+.kpi-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* HIGHLIGHTS */
+.highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+.highlight {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.25rem;
+  position: relative;
+}
+.hl-emoji { font-size: 24px; margin-bottom: 8px; }
+.hl-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 4px; }
+.hl-value { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--text); }
+.hl-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* DIVIDER */
+.sep { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+
+/* FOOTER */
+footer {
+  text-align: center;
+  padding: 2rem;
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 2rem;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Ranking Musical</h1>
+  <p>Dashboard de gostos musicais — 2025</p>
+  <div class="user-pills">
+    <span class="pill pill-javu">🎵 Javu — 121 músicas</span>
+    <span class="pill pill-alu">🎵 Alu — 120 músicas</span>
+    <span class="pill pill-juani">🎵 Juani — 120 músicas</span>
+  </div>
+</header>
+
+<nav>
+  <button class="nav-btn active" onclick="show('visao')">Visão geral</button>
+  <button class="nav-btn" onclick="show('artistas')">Artistas</button>
+  <button class="nav-btn" onclick="show('comuns')">Em comum</button>
+  <button class="nav-btn" onclick="show('kpis')">KPIs</button>
+</nav>
+
+<main>
+
+<!-- VISÃO GERAL -->
+<div id="sec-visao" class="section active">
+  <div class="section-header">
+    <h2>Visão geral</h2>
+    <p>361 músicas catalogadas nos 3 rankings combinados</p>
+  </div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-label">Total músicas</div>
+      <div class="metric-value">361</div>
+      <div class="metric-sub">3 rankings</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Músicas únicas</div>
+      <div class="metric-value">349</div>
+      <div class="metric-sub">12 compartilhadas</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Artistas únicos</div>
+      <div class="metric-value">108</div>
+      <div class="metric-sub">nos 3 rankings</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Artista #1 geral</div>
+      <div class="metric-value" style="font-size:1.1rem;padding-top:4px">Britney Spears</div>
+      <div class="metric-sub">34 aparições totais</div>
+    </div>
+  </div>
+
+  <div class="highlights">
+    <div class="highlight">
+      <div class="hl-emoji">👑</div>
+      <div class="hl-label">Javu — artista favorita</div>
+      <div class="hl-value">Aitana</div>
+      <div class="hl-sub">10 músicas no ranking</div>
+    </div>
+    <div class="highlight">
+      <div class="hl-emoji">👑</div>
+      <div class="hl-label">Alu — artista favorita</div>
+      <div class="hl-value">TINI</div>
+      <div class="hl-sub">23 músicas no ranking</div>
+    </div>
+    <div class="highlight">
+      <div class="hl-emoji">👑</div>
+      <div class="hl-label">Juani — artista favorita</div>
+      <div class="hl-value">Britney Spears</div>
+      <div class="hl-sub">29 músicas — 24% do ranking!</div>
+    </div>
+    <div class="highlight">
+      <div class="hl-emoji">🔗</div>
+      <div class="hl-label">Música mais compartilhada</div>
+      <div class="hl-value">Into You</div>
+      <div class="hl-sub">Ariana Grande — nos 3 rankings</div>
+    </div>
+    <div class="highlight">
+      <div class="hl-emoji">🌍</div>
+      <div class="hl-label">Idioma dominante</div>
+      <div class="hl-value">Inglês</div>
+      <div class="hl-sub">~70% das músicas</div>
+    </div>
+    <div class="highlight">
+      <div class="hl-emoji">🎯</div>
+      <div class="hl-label">Overlap Javu–Juani</div>
+      <div class="hl-value">Don't Start Now</div>
+      <div class="hl-sub">+ Physical, Rain On Me...</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Distribuição de artistas — aparições por ranking</div>
+    <div class="legend">
+      <span><span class="ldot" style="background:var(--javu)"></span>Javu</span>
+      <span><span class="ldot" style="background:var(--alu)"></span>Alu</span>
+      <span><span class="ldot" style="background:var(--juani)"></span>Juani</span>
+    </div>
+    <div class="chart-wrap" style="height:320px">
+      <canvas id="chartOverview" role="img" aria-label="Aparições dos top artistas consolidados">Top artistas.</canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ARTISTAS -->
+<div id="sec-artistas" class="section">
+  <div class="section-header">
+    <h2>Artistas por usuário</h2>
+    <p>Quem domina o gosto de cada um</p>
+  </div>
+  <div class="card">
+    <div class="card-title" style="color:var(--javu)">🎵 Javu — Top artistas</div>
+    <div class="chart-wrap" style="height:230px">
+      <canvas id="chartJavu" role="img" aria-label="Top artistas de Javu">Javu.</canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title" style="color:var(--alu)">🎵 Alu — Top artistas</div>
+    <div class="chart-wrap" style="height:230px">
+      <canvas id="chartAlu" role="img" aria-label="Top artistas de Alu">Alu.</canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title" style="color:var(--juani)">🎵 Juani — Top artistas</div>
+    <div class="chart-wrap" style="height:230px">
+      <canvas id="chartJuani" role="img" aria-label="Top artistas de Juani">Juani.</canvas>
+    </div>
+  </div>
+</div>
+
+<!-- EM COMUM -->
+<div id="sec-comuns" class="section">
+  <div class="section-header">
+    <h2>Músicas em comum</h2>
+    <p>Pontuação ponderada: posição 1 = 120pts, posição 120 = 1pt</p>
+  </div>
+  <div class="card">
+    <div class="shared-list" id="sharedList"></div>
+  </div>
+</div>
+
+<!-- KPIS -->
+<div id="sec-kpis" class="section">
+  <div class="section-header">
+    <h2>KPIs sugeridos</h2>
+    <p>Métricas que revelariam insights mais profundos sobre os gostos</p>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi-card c1">
+      <div class="kpi-icon">🔗</div>
+      <div class="kpi-name">Overlap index</div>
+      <div class="kpi-desc">Percentual de músicas compartilhadas entre cada par de usuários — mede compatibilidade de gosto. Javu & Juani têm o maior overlap.</div>
+    </div>
+    <div class="kpi-card c2">
+      <div class="kpi-icon">🌐</div>
+      <div class="kpi-name">Score de mainstream</div>
+      <div class="kpi-desc">Ratio artistas internacionais vs regionais por usuário. Javu é mais latino, Juani mais anglófono, Alu é equilibrado.</div>
+    </div>
+    <div class="kpi-card c3">
+      <div class="kpi-icon">📅</div>
+      <div class="kpi-name">Antiguidade do catálogo</div>
+      <div class="kpi-desc">Ano médio de lançamento das músicas. Juani puxaria mais para os anos 2000–2008 pela discografia clássica da Britney.</div>
+    </div>
+    <div class="kpi-card c4">
+      <div class="kpi-icon">🗣️</div>
+      <div class="kpi-name">Diversidade linguística</div>
+      <div class="kpi-desc">Proporção de músicas em inglês, espanhol, português e outros idiomas por ranking — mapeia orientação cultural.</div>
+    </div>
+    <div class="kpi-card c5">
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-name">Concentração HHI</div>
+      <div class="kpi-desc">Índice Herfindahl por artista: Juani seria o mais concentrado (Britney = 24% do ranking), Javu e Alu mais diversificados.</div>
+    </div>
+    <div class="kpi-card c6">
+      <div class="kpi-icon">💿</div>
+      <div class="kpi-name">Coerência de álbum</div>
+      <div class="kpi-desc">Percentual de músicas que pertencem a um único álbum do artista favorito — mede fidelidade discográfica vs caça de hits.</div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  Dashboard musical · Javu, Alu & Juani · 2025
+</footer>
+
+<script>
+function show(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'comuns' && !window._comunsBuilt) { buildComuns(); window._comunsBuilt = true; }
+  if (id === 'artistas' && !window._artistasBuilt) { buildArtistas(); window._artistasBuilt = true; }
+}
+
+const C = {
+  javu: '#5b8fff',
+  alu: '#3ecf8e',
+  juani: '#ff6b6b',
+  accent: '#a78bfa',
+  gold: '#f5c842',
+};
+
+const gridColor = 'rgba(255,255,255,0.06)';
+const tickColor = '#7a7a9a';
+
+function hBar(canvasId, labels, data, color) {
+  new Chart(document.getElementById(canvasId), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ data, backgroundColor: color + 'cc', borderRadius: 4, borderSkipped: false }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11 } } },
+        y: { grid: { display: false }, ticks: { color: '#ccc', font: { size: 12 } } }
+      }
+    }
+  });
+}
+
+// Overview chart
+const overviewArtists = ['Britney Spears','Taylor Swift','TINI','Aitana','Nicki Nicole','Katy Perry','Ariana Grande','Dua Lipa','Beyoncé','Benson Boone'];
+const overviewData = [34,27,23,10,9,8,8,7,9,4];
+const overviewColors = overviewArtists.map(a => {
+  if (['TINI','Beyoncé'].includes(a)) return C.alu+'cc';
+  if (['Aitana','Nicki Nicole','Katy Perry'].includes(a)) return C.javu+'cc';
+  if (a === 'Britney Spears') return C.juani+'cc';
+  return C.accent+'cc';
+});
+new Chart(document.getElementById('chartOverview'), {
+  type: 'bar',
+  data: { labels: overviewArtists, datasets: [{ data: overviewData, backgroundColor: overviewColors, borderRadius: 4, borderSkipped: false }] },
+  options: {
+    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11 } } },
+      y: { grid: { display: false }, ticks: { color: '#ccc', font: { size: 13 } } }
+    }
+  }
+});
+
+function buildArtistas() {
+  hBar('chartJavu',   ['Aitana','Katy Perry','Nicki Nicole','Dua Lipa','Ariana Grande','Benson Boone','Ed Sheeran','The Weeknd'], [10,8,8,5,5,4,4,4], C.javu);
+  hBar('chartAlu',    ['TINI','Britney Spears','Taylor Swift','Beyoncé','Jennifer Lopez','Ana Mena','Emilia','Sam Smith'], [23,17,16,9,4,3,3,3], C.alu);
+  hBar('chartJuani',  ['Britney Spears','Taylor Swift','Selena Gomez','Ariana Grande','Dua Lipa','Ed Sheeran','Shawn Mendes','Kylie Minogue'], [29,11,5,4,3,3,3,2], C.juani);
+  window._artistasBuilt = true;
+}
+
+const javiAll = {'Swish Swish':1,'Blinding Lights':2,'Never Really Over':3,"Don't Start Now":4,'Formentera':5,'Love On The Brain':6,'Slow It Down':7,'Beautiful Things':8,"we can't be friends (wait for your love)":9,'Lo Malo':10,'Watermelon Sugar':11,'Ojos Verdes':12,'RA TA TA':13,'Madrid City':14,'Caliente (feat. Pabllo Vittar)':15,'GRAN VÍA':16,'Sabe':17,'Verte':18,'Adan y Eva':19,'Toosie Slide':20,'Chained To The Rhythm':21,'Levitating (feat. DaBaby)':22,'Hallucinate':23,'Berlín':24,'Colocao':25,'Shivers':26,'Uno X Uno':27,'thank u, next':28,'Work':29,'Mon Amour - Remix':30,'Tal Vez':31,'Bad Habits':32,'Ella No Es Tuya - Remix':33,'Into You':34,'Luck Ra: Bzrp Music Sessions, Vol. 61':35,'TELÉFONO':36,'Otra Noche':37,'Me Has Dejado':38,'Apple':39,'Cold Heart - PNAU Remix':40,'Physical':41,'Taste':42,'No Toque Mi Naik':43,'Starboy':44,"Sorry I'm Here For Someone Else":45,'Shape of You':46,'Murder On The Dancefloor':47,'Rush':48,'the boy is mine':49,'You':50,'NO TE HAS IDO Y YA TE EXTRAÑO':51,'Daisies':52,'Mis Nenas':53,'Pensamos':54,'CARITA TRISTE':55,'Mala Vida':56,'En El Coche':57,'I Feel It Coming':58,'Sim ou não':59,'Why Why Why':60,'Déjame Ser':61,'Sua cara (feat. Anitta & Pabllo Vittar)':62,'La Canción Que No Quiero Cantarte':63,'Leave The Door Open':64,'Dance To This (feat. Ariana Grande)':65,"It's ok I'm ok":66,'One Dance':67,'Please Please Please':68,'Break My Heart':69,'CAMBIANDO LA PIEL':70,'Baby':71,'One Of Your Girls':72,'+':73,'Downtown':74,"WOMAN'S WORLD":75,'Rain On Me (with Ariana Grande)':76,'SEGUNDO INTENTO':77,'HOT TO GO!':78,'Adore You':79,'PRISIONERO PERFECTO':80,'Boyfriend':81,'intoxicao':82,'No Necesito':83,'Vaina Loca':84,'In My Feelings':85,'Smile':86,'mariposas':87,'Sou eu':88,'Hardest To Love':89,'Sola':90,'LIFETIMES':91,'BAILE INoLVIDABLE':92,'Llámame':93,'positions':94,'Todo De Ti':95,'The One That Got Away':96,'Harleys In Hawaii':97,'Beautiful (feat. Camila Cabello)':98,'Quiero Decirte':99,'Water':100,'Read your Mind':101,'Nice To Meet Ya':102,'DISPARA***':103,'I Like It':104,'Más De Lo Que Aposté':105,'I.F.L.Y.':106,"I'm a Mess":107,'Rise':108,'Espresso':109,'Stuck with U (with Justin Bieber)':110,'Los Ángeles':111,'Ram Pam Pam':112,'Taki Taki':113,'In The Stars':114,'6 DE FEBRERO':115,'Voglio':116,'PUERTA DEL SOL':117,'Vas A Quedarte':118,'Exclusive.mp3':119,'Paradinha':120,'Drunk in Love (feat. JAY-Z)':121};
+
+const aluAll = {'Just Luv Me':1,'Cupido':2,'Make Me...':3,'Look What You Made Me Do':4,'La Triple T':5,'Liar':6,'Love Me Down':7,'Ella Dice':8,'Fresa':9,'Recuerdo':10,'No_se_ve.mp3':11,'For You':12,'Miénteme':13,'Muñecas':14,'In The Morning':15,"Don't Blame Me":16,'Dancing With Our Hands Tied':17,'Cruel Summer':18,'Halo':19,'GTA.mp3':20,'Style':21,'Duele':22,'Madrid City':23,'Bar':24,'The Fate of Ophelia':25,'Call It What You Want':26,'NO':27,'Hung Up':28,'...Ready For It?':29,'I Knew You Were Trouble':30,'Alive':31,'SloMo':32,'willow':33,'La Loto':34,'The Motto':35,'Hold It Against Me':36,'La Niña de la Escuela':37,'Too Good At Goodbyes':38,'Slumber Party (feat. Tinashe)':39,'LAS 12':40,'Santería':41,'React':42,'Ni Tú Ni Yo':43,'me voy - en vivo':44,'Diamonds':45,'el cielo':46,'High (Remix)':47,'MALA SANTA':48,'Te Quiero Más':49,"Ain't Your Mama":50,'Cross Your Mind':51,'Shape of You':52,'Úsame':53,'Backbone':54,'Sin Pijama':55,'Incomplete':56,'Respirar':57,'Tell Me, Tell Me...Baby':58,'Run the World (Girls)':59,'Sofia':60,'CARITA TRISTE':61,'...Baby One More Time':62,'Dancing With A Stranger':63,'Mala Fama':64,'Hymn for the Weekend':65,'Crazy In Love - Homecoming Live':66,"I Don't Wanna Live Forever":67,'Partition':68,'Perdonarte, ¿Para Qué?':69,'Kill Em With Kindness':70,'And Then We Kiss - Junkie XL Remix':71,'Sua cara (feat. Anitta & Pabllo Vittar)':72,'Countdown - Homecoming Live':73,'Seu Crime':74,'Suéltate El Pelo':75,'Delicate':76,'Princesa':77,'The Man':78,'Change Your Mind (No Seas Cortes)':79,'On The Floor - Radio Edit':80,"I'm Glad":81,'Las Jordans':82,'Love por Você':83,'Overprotected - Radio Edit':84,'Stitches':85,'Flowers':86,'El Cielo + Fresa - LIVE':87,'22':88,'Wolves':89,'Outside':90,'Cruel Summer - Live from TS':91,'Into You':92,'Flor de Involución':93,'Locked Away':94,'Show Me Love (America)':95,'ADIÓS':96,'Till the World Ends':97,'buenos aires':98,'Because of You':99,'Welcome - Homecoming Live':100,'Do You Wanna Come Over?':101,'Hold Up - Homecoming Live':102,"Can't Get You out of My Head - Live at the SSE":103,'Pray to God':104,'Fantasi':105,'Padam Padam':106,'Freedom - Homecoming Live':107,'Drunk in Love (feat. JAY-Z)':108,'Oops!...I Did It Again':109,'Deja Vu':110,'Hello':111,'This Is What You Came For':112,'7 Veces':113,'Te Olvidaré':114,'La Cintura':115,'Chances':116,'Boys Will Be Boys':117,'Run the World (Girls) - Homecoming Live':118,'Perigosinha':119,'Wildest Dreams':120};
+
+const juaniAll = {'Make Me...':1,'Do You Wanna Come Over?':2,'Just Luv Me':3,'Liar':4,'Change Your Mind (No Seas Cortes)':5,'Pretty Girls':6,'Call It What You Want':7,'Slumber Party (feat. Tinashe)':8,'cardigan':9,'Look What You Made Me Do':10,"Don't Start Now":11,'Mood Ring':12,'...Baby One More Time':13,'Shake It Off':14,'Baila Conmigo':15,'Lover':16,'Style':17,'Toxic':18,'Lose You To Love Me':19,'Capital Letters':20,'august':21,'Oops!... I Did It Again':22,'Juliet & Romeo':23,'Womanizer':24,'Gimme More':25,'Daylight':26,'Lucky':27,'Physical':28,'Hold Me Closer':29,'drivers license':30,'The Night Is Still Young':31,'If U Seek Amy':32,'Work Bitch':33,'Cruel Summer':34,"Keep On Movin'":35,'Circus':36,'Swimming In The Stars':37,'Break the Ice':38,'Heartbreak Weather':39,'Monster':40,'I Knew You Were Trouble':41,'Shake It':42,'Stronger':43,'Dancing With A Stranger':44,'This Is What You Came For':45,'Favorito':46,"Don't Let Me Be The Last to Know":47,'Delicate':48,'Vicio':49,"I'm a Slave 4 U":50,'Sugar':51,'Till the World Ends':52,'Overprotected - Radio Edit':53,'Marte':54,'Sometimes':55,'Paris':56,'End Game':57,'Radar':58,"I'm Not a Girl, Not Yet a Woman":59,'Counting Stars':60,"I'll Find My Way To You":61,'Midnight City':62,'Wonder':63,'Miss Americana & The Heartbreak Prince':64,'On My Way':65,'Overpass Graffiti':66,'Animals':67,'Acaramelao':68,'Clumsy':69,'Fresa':70,'De Una Vez':71,'Dying Breed':72,'Bloom':73,'Everytime':74,'Rain On Me (with Ariana Grande)':75,'Hold It Against Me':76,'I Wanna Go':77,'Piece of Me':78,'Me Against the Music (feat. Madonna)':79,'Popular Song':80,'Somebody To You':81,'Get Outta My Way':82,'Easy On Me':83,'Breathe on Me':84,'Good Life':85,'Lavender Haze':86,'Dopamina':87,'Entre Nosotros':88,'Golden':89,'Everyday':90,'...Ready For It?':91,'Only The Young':92,'From the Bottom of My Broken Heart':93,'Be Kind':94,'Stuck with U (with Justin Bieber)':95,'Run Away With Me':96,"We're Forever":97,'Into You':98,'Nunca Estoy':99,'Ojitos Lindos':100,'Do It for Your Lover':101,'Runaway':102,'STAY':103,'Photograph':104,'Hate You + Love You':105,'the last great american dynasty':106,'Like It Is':107,'Anticipating':108,"Why Haven't I Met You?":109,'Tu Peor Error':110,'Nights With You':111,'Tell Me a Lie':112,'Say It Right':113,'París':114,'Something, Everything':115,'Message In A Bottle':116,'2 Become 1':117,'Selfish':118,'Feel Me':119,'Cool for the Summer':120};
+
+function buildComuns() {
+  const combined = {};
+  const add = (map, user) => {
+    Object.entries(map).forEach(([title, pos]) => {
+      if (!combined[title]) combined[title] = {};
+      combined[title][user] = pos;
+    });
+  };
+  add(javiAll, 'javu'); add(aluAll, 'alu'); add(juaniAll, 'juani');
+
+  const shared = Object.entries(combined).filter(([,v]) => Object.keys(v).length >= 2);
+  const scored = shared.map(([title, users]) => {
+    let total = 0;
+    let who = [];
+    const n = 121;
+    if (users.javu)  { total += (n - users.javu);  who.push({ u: 'Javu',  pos: users.javu }); }
+    if (users.alu)   { total += (n - users.alu);   who.push({ u: 'Alu',   pos: users.alu }); }
+    if (users.juani) { total += (n - users.juani); who.push({ u: 'Juani', pos: users.juani }); }
+    return { title, total, who, count: who.length };
+  }).sort((a, b) => b.total - a.total);
+
+  const medals = ['🥇','🥈','🥉'];
+  const list = document.getElementById('sharedList');
+  scored.forEach((s, i) => {
+    const item = document.createElement('div');
+    item.className = 'shared-item';
+    const rankEl = i < 3
+      ? `<div class="s-medal">${medals[i]}</div>`
+      : `<div class="s-rank">#${i+1}</div>`;
+    const tagMap = { Javu: 'tag-javu', Alu: 'tag-alu', Juani: 'tag-juani' };
+    const tags = s.who.map(w => `<span class="s-tag ${tagMap[w.u]}">${w.u} #${w.pos}</span>`).join('');
+    const allTag = s.count === 3 ? `<span class="s-tag tag-all">★ nos 3</span>` : '';
+    item.innerHTML = `
+      ${rankEl}
+      <div class="s-info">
+        <div class="s-title">${s.title}</div>
+        <div class="s-tags">${tags}${allTag}</div>
+      </div>
+      <div class="s-score">${s.total}pts</div>`;
+    list.appendChild(item);
+  });
+}
+</script>
+</body>
+</html>
