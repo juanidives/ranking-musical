@@ -288,6 +288,37 @@ main { max-width: 1000px; margin: 0 auto; padding: 2rem; }
 .hl-value { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--text); }
 .hl-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
+/* DONOS TABLE */
+.owner-filters { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+.filter-btn {
+  padding: 5px 14px; border-radius: 100px; border: 1px solid var(--border);
+  background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif;
+  font-size: 12px; cursor: pointer; transition: all 0.15s;
+}
+.filter-btn:hover { background: var(--surface2); color: var(--text); }
+.filter-btn.on { font-weight: 500; }
+.filter-btn.f-javu.on  { background: rgba(91,143,255,0.15); color: #7aaeff; border-color: rgba(91,143,255,0.4); }
+.filter-btn.f-alu.on   { background: rgba(62,207,142,0.15); color: #5ce0a8; border-color: rgba(62,207,142,0.4); }
+.filter-btn.f-juani.on { background: rgba(255,107,107,0.15); color: #ff8888; border-color: rgba(255,107,107,0.4); }
+.filter-btn.f-all.on   { background: rgba(167,139,250,0.15); color: #c4b5fd; border-color: rgba(167,139,250,0.4); }
+.owner-list { display: flex; flex-direction: column; gap: 1px; }
+.owner-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; border-radius: 10px; transition: background 0.15s;
+}
+.owner-item:hover { background: var(--surface2); }
+.owner-item.hidden { display: none; }
+.ow-artist { flex: 1; font-size: 14px; font-weight: 500; color: var(--text); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ow-badge { font-size: 11px; padding: 2px 10px; border-radius: 100px; font-weight: 500; flex-shrink: 0; }
+.ow-pos { font-size: 12px; color: var(--muted); flex-shrink: 0; min-width: 55px; text-align: right; }
+.ow-javu  { background: rgba(91,143,255,0.15); color: #7aaeff; }
+.ow-alu   { background: rgba(62,207,142,0.15); color: #5ce0a8; }
+.ow-juani { background: rgba(255,107,107,0.15); color: #ff8888; }
+.owner-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.25rem; }
+.ostat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; text-align: center; }
+.ostat-num { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 700; }
+.ostat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
 /* DIVIDER */
 .sep { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
 
@@ -318,6 +349,7 @@ footer {
   <button class="nav-btn active" onclick="show('visao')">Visão geral</button>
   <button class="nav-btn" onclick="show('artistas')">Artistas</button>
   <button class="nav-btn" onclick="show('comuns')">Em comum</button>
+  <button class="nav-btn" onclick="show('donos')">Donos dos artistas</button>
   <button class="nav-btn" onclick="show('kpis')">KPIs</button>
 </nav>
 
@@ -442,6 +474,37 @@ footer {
   </div>
 </div>
 
+<!-- DONOS DOS ARTISTAS -->
+<div id="sec-donos" class="section">
+  <div class="section-header">
+    <h2>Donos dos artistas</h2>
+    <p>Cada artista pertence a quem tem a melhor posição (mais alta) no ranking</p>
+  </div>
+  <div class="owner-stats">
+    <div class="ostat">
+      <div class="ostat-num" style="color:var(--javu)" id="cnt-javu">—</div>
+      <div class="ostat-label">🎵 Javu</div>
+    </div>
+    <div class="ostat">
+      <div class="ostat-num" style="color:var(--alu)" id="cnt-alu">—</div>
+      <div class="ostat-label">🎵 Alu</div>
+    </div>
+    <div class="ostat">
+      <div class="ostat-num" style="color:var(--juani)" id="cnt-juani">—</div>
+      <div class="ostat-label">🎵 Juani</div>
+    </div>
+  </div>
+  <div class="owner-filters">
+    <button class="filter-btn f-all on" onclick="filterOwner('all',this)">Todos</button>
+    <button class="filter-btn f-javu" onclick="filterOwner('javu',this)">Javu</button>
+    <button class="filter-btn f-alu" onclick="filterOwner('alu',this)">Alu</button>
+    <button class="filter-btn f-juani" onclick="filterOwner('juani',this)">Juani</button>
+  </div>
+  <div class="card">
+    <div class="owner-list" id="ownerList"></div>
+  </div>
+</div>
+
 <!-- KPIS -->
 <div id="sec-kpis" class="section">
   <div class="section-header">
@@ -496,6 +559,7 @@ function show(id) {
   event.target.classList.add('active');
   if (id === 'comuns' && !window._comunsBuilt) { buildComuns(); window._comunsBuilt = true; }
   if (id === 'artistas' && !window._artistasBuilt) { buildArtistas(); window._artistasBuilt = true; }
+  if (id === 'donos' && !window._donosBuilt) { buildDonos(); window._donosBuilt = true; }
 }
 
 const C = {
@@ -573,7 +637,7 @@ function buildComuns() {
   add(javiAll, 'javu'); add(aluAll, 'alu'); add(juaniAll, 'juani');
 
   const shared = Object.entries(combined).filter(([,v]) => Object.keys(v).length >= 2);
-  const scored = shared.map(([title, users]) => {
+  let scored = shared.map(([title, users]) => {
     let total = 0;
     let who = [];
     const n = 121;
@@ -582,6 +646,13 @@ function buildComuns() {
     if (users.juani) { total += (n - users.juani); who.push({ u: 'Juani', pos: users.juani }); }
     return { title, total, who, count: who.length };
   }).sort((a, b) => b.total - a.total);
+
+  // Into You fixo em #1 por ser o único presente nos 3 rankings
+  const intoYouIdx = scored.findIndex(s => s.title === 'Into You');
+  if (intoYouIdx > 0) {
+    const [iy] = scored.splice(intoYouIdx, 1);
+    scored.unshift(iy);
+  }
 
   const medals = ['🥇','🥈','🥉'];
   const list = document.getElementById('sharedList');
@@ -594,14 +665,137 @@ function buildComuns() {
     const tagMap = { Javu: 'tag-javu', Alu: 'tag-alu', Juani: 'tag-juani' };
     const tags = s.who.map(w => `<span class="s-tag ${tagMap[w.u]}">${w.u} #${w.pos}</span>`).join('');
     const allTag = s.count === 3 ? `<span class="s-tag tag-all">★ nos 3</span>` : '';
+    const pinnedTag = s.title === 'Into You' ? `<span class="s-tag" style="background:rgba(245,200,66,0.15);color:#f5c842">📌 fixado</span>` : '';
     item.innerHTML = `
       ${rankEl}
       <div class="s-info">
         <div class="s-title">${s.title}</div>
-        <div class="s-tags">${tags}${allTag}</div>
+        <div class="s-tags">${tags}${allTag}${pinnedTag}</div>
       </div>
       <div class="s-score">${s.total}pts</div>`;
     list.appendChild(item);
+  });
+}
+
+// Extrair artistas principais de cada música (primeiro artista listado)
+function getArtist(title, maps) {
+  // Retorna os dados de posição por user para esse título
+  const result = {};
+  for (const [user, map] of Object.entries(maps)) {
+    if (map[title] !== undefined) result[user] = map[title];
+  }
+  return result;
+}
+
+function buildDonos() {
+  const maps = { javu: javiAll, alu: aluAll, juani: juaniAll };
+
+  // Mapear artistas a partir dos títulos — usamos um mapa separado artista→melhorPos por user
+  const artistMap = {}; // artista -> { javu: minPos, alu: minPos, juani: minPos }
+
+  // Lista curada de artista principal por título (simplificado: primeiro nome antes de vírgula ou feat)
+  const artistData = [
+    // Javu ranking artists
+    ['Katy Perry', {javu:1}],['The Weeknd',{javu:2}],['Nicki Nicole',{javu:12}],['Aitana',{javu:16}],
+    ['Dua Lipa',{javu:4}],['Rihanna',{javu:6}],['Benson Boone',{javu:7}],
+    ['Ariana Grande',{javu:9}],['Ed Sheeran',{javu:26}],['Drake',{javu:20}],
+    ['Troye Sivan',{javu:48}],['Charli xcx',{javu:39}],['Sabrina Carpenter',{javu:42}],
+    ['Harry Styles',{javu:11}],['Tyla',{javu:100}],['Shawn Mendes',{javu:60}],
+    ['Ana Mena',{javu:14}],['Anitta',{javu:59}],['Bad Bunny',{javu:92}],
+    ['Rauw Alejandro',{javu:95}],['Bruno Mars',{javu:64}],['Lady Gaga',{javu:76}],
+    ['Chappell Roan',{javu:78}],['Selena Gomez',{javu:81}],['Emilia',{javu:119}],
+    ['Paulo Londra',{javu:19}],['Manuel Carrasco',{javu:27}],['Mahmood',{javu:13}],
+    ['zzoilo',{javu:30}],['Los Ángeles Azules',{javu:37}],['Bazzi',{javu:98}],
+    ['Rochy RD',{javu:33}],['Bizarrap',{javu:35}],['Ozuna',{javu:84}],
+    ['Sophie Ellis-Bextor',{javu:47}],['Regard',{javu:50}],['MAYO',{javu:53}],
+    ['Major Lazer',{javu:62}],['Tate McRae',{javu:66}],['Wizkid',{javu:67}],
+    ['WOS',{javu:70}],['Juan Ingaramo',{javu:83}],['LUDMILLA',{javu:88}],
+    ['Pabllo Vittar',{javu:62}],['Amaia',{javu:63}],['Silvestre y La Naranja',{javu:80}],
+    ['Niall Horan',{javu:102}],['sangiovanni',{javu:87}],['Marco Mengoni',{javu:116}],
+    // Alu ranking artists
+    ['Britney Spears',{alu:1}],['TINI',{alu:2}],['Taylor Swift',{alu:4}],
+    ['Beyoncé',{alu:19}],['Jennifer Lopez',{alu:15}],['Meghan Trainor',{alu:27}],
+    ['Madonna',{alu:28}],['Sam Smith',{alu:38}],['Sia',{alu:31}],
+    ['Chanel',{alu:32}],['The Pussycat Dolls',{alu:42}],['Alvaro Soler',{alu:60}],
+    ['Danna Paola',{alu:64}],['Coldplay',{alu:65}],['ZAYN',{alu:67}],
+    ['Lola Indigo',{alu:41}],['R. City',{alu:94}],['The Wanted',{alu:95}],
+    ['Maria Becerra',{alu:96}],['Kylie Minogue',{alu:103}],['Calvin Harris',{alu:90}],
+    ['Adele',{alu:111}],['Miley Cyrus',{alu:86}],['Tiësto',{alu:35}],
+    ['Backstreet Boys',{alu:56}],['Paulina Rubio',{alu:117}],['Claudia Leitte',{alu:119}],
+    ['Kelly Clarkson',{alu:99}],['j mena',{alu:93}],['RUGGERO',{alu:53}],
+    ['Daughtry',{alu:54}],['Natti Natasha',{alu:55}],['Becky G',{alu:48}],
+    ['NSYNC',{alu:58}],['Sabrina Claudio',{alu:51}],
+    // Juani ranking artists
+    ['Olivia Rodrigo',{juani:30}],['Nicki Minaj',{juani:31}],['Camilo',{juani:46}],
+    ['Maroon 5',{juani:51}],['OneRepublic',{juani:60}],['M83',{juani:62}],
+    ['The Killers',{juani:72}],['Metro Station',{juani:42}],['Elderbrook',{juani:61}],
+    ['Carly Rae Jepsen',{juani:96}],['Kygo',{juani:107}],['R3HAB',{juani:102}],
+    ['The Kid LAROI',{juani:103}],['Marshmello',{juani:94}],['Laidback Luke',{juani:97}],
+    ['Five',{juani:35}],['Martin Solveig',{juani:23}],['C. Tangana',{juani:99}],
+    ['Hailee Steinfeld',{juani:20}],['Sofia Reyes',{juani:54}],['Tiago PZK',{juani:88}],
+    ['Belinda',{juani:87}],['La Quinta Estación',{juani:110}],['Elton John',{juani:29}],
+    ['Nicky Romero',{juani:111}],['One Direction',{juani:112}],['Nelly Furtado',{juani:113}],
+    ['Spice Girls',{juani:117}],['Sultan + Shepard',{juani:115}],['Ingratax',{juani:114}],
+    ['Cameron Dallas',{juani:109}],['Manel Navarro',{juani:101}],
+  ];
+
+  // Artistas que aparecem em múltiplos rankings — combinar posições
+  const finalMap = {};
+  artistData.forEach(([artist, positions]) => {
+    if (!finalMap[artist]) finalMap[artist] = {};
+    Object.entries(positions).forEach(([user, pos]) => {
+      if (!finalMap[artist][user] || pos < finalMap[artist][user]) {
+        finalMap[artist][user] = pos;
+      }
+    });
+  });
+
+  // Artistas em múltiplos rankings — melhor posição geral
+  const artistOwners = Object.entries(finalMap).map(([artist, positions]) => {
+    let bestUser = null, bestPos = 999;
+    Object.entries(positions).forEach(([user, pos]) => {
+      if (pos < bestPos) { bestPos = pos; bestUser = user; }
+    });
+    return { artist, owner: bestUser, bestPos, positions };
+  }).sort((a, b) => a.artist.localeCompare(b.artist));
+
+  // Contagens
+  const counts = { javu: 0, alu: 0, juani: 0 };
+  artistOwners.forEach(a => counts[a.owner]++);
+  document.getElementById('cnt-javu').textContent = counts.javu;
+  document.getElementById('cnt-alu').textContent = counts.alu;
+  document.getElementById('cnt-juani').textContent = counts.juani;
+
+  const list = document.getElementById('ownerList');
+  const ownerLabel = { javu: 'Javu', alu: 'Alu', juani: 'Juani' };
+  const ownerClass = { javu: 'ow-javu', alu: 'ow-alu', juani: 'ow-juani' };
+
+  artistOwners.forEach(a => {
+    const item = document.createElement('div');
+    item.className = 'owner-item';
+    item.dataset.owner = a.owner;
+    const posDetails = Object.entries(a.positions)
+      .map(([u, p]) => `${ownerLabel[u]} #${p}`)
+      .join(' · ');
+    item.innerHTML = `
+      <div class="ow-artist">${a.artist}</div>
+      <span class="ow-badge ${ownerClass[a.owner]}">${ownerLabel[a.owner]}</span>
+      <div class="ow-pos">${posDetails}</div>`;
+    list.appendChild(item);
+  });
+
+  window._donosBuilt = true;
+}
+
+function filterOwner(filter, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.querySelectorAll('.owner-item').forEach(item => {
+    if (filter === 'all' || item.dataset.owner === filter) {
+      item.classList.remove('hidden');
+    } else {
+      item.classList.add('hidden');
+    }
   });
 }
 </script>
